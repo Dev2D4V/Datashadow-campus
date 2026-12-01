@@ -1,36 +1,36 @@
-# Chrome DevTools verification checklist
-Start the app (`npm start`), open http://localhost:3000, press **F12**.
+# DataShadow Campus · Browser Verification Checklist
 
-## A. Profile edits make zero API calls
-- [ ] Network tab: click the clear (🚫) icon, tick **Preserve log**.
-- [ ] Change CGPA to 7.99, then 8.00; change branch, backlogs, year.
-- [ ] Network tab shows **no new requests**. Drive Matches updates instantly. Orbit: 7.99 = NOT ELIGIBLE, 8.00 = ELIGIBLE.
-- [ ] Address bar still `http://localhost:3000/` (no query string or #hash).
+Use Chrome DevTools to check what stays on the device, what reaches the server, and which features work offline. Tick each box after observing the result.
 
-## B. The actual slot request
-- [ ] Disclosure Receipt says **No request made**.
-- [ ] Select Orbit Systems, click **Check slot availability**.
-- [ ] Network: exactly one `slots` request, method POST. Payload tab shows `{"drive":"orbit"}` (17 bytes).
-- [ ] The receipt body, byte count and "0 of 4 academic fields" match the Payload tab.
-- [ ] Response tab matches "What the server returned" (labelled SAMPLE DATA).
-- [ ] Choose **Quanta Analytics** (fully booked): 0 seats, "FULLY BOOKED", even if you are ineligible.
-- [ ] Optional: Console, run `fetch('/api/slots',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"drive":"orbit","cgpa":8}'}).then(r=>r.status)` -> 400.
+## Setup
 
-## C. Local-only mode
-- [ ] Tick **Local-only mode**. Button disabled, reason starts with **[Your setting]**.
-- [ ] Edit the profile: still works, still no requests.
-- [ ] Untick: button enabled again.
+Run `npm.cmd start` from the folder containing `package.json`. Open <http://localhost:3000> in Chrome and press **F12**. Under **Network**, select **Fetch/XHR** and clear the log.
 
-## D. Offline reload
-- [ ] Wait for **Ready for offline reload**. Application tab > Service Workers: status *activated and is running*. Cache Storage lists `datashadow-shell-v2` with only public files.
-- [ ] Network tab > throttling dropdown > **Offline**.
-- [ ] Reload (F5): app still loads. Edit CGPA: eligibility still works.
-- [ ] Button disabled, reason starts with **[Network]**, header says OFFLINE. (Different wording from local-only.)
-- [ ] Back to **No throttling**: lookup is possible again.
+## 1. Check eligibility locally
 
-## E. Nothing persisted
-- [ ] Application > Local Storage, Session Storage, IndexedDB, Cookies for localhost: all empty.
-- [ ] Reload online: profile resets to defaults (it was never saved).
+- [ ] Set the profile to **CSE**, **2027**, and **0 active backlogs**. At **7.99 CGPA**, Orbit Systems fails only the CGPA rule. At **8.00**, all four rules pass.
+- [ ] Change active backlogs to **1**. Orbit becomes ineligible, while Nimbus Cloudworks remains eligible.
+- [ ] Confirm that these edits produce zero Fetch/XHR requests. The page URL stays unchanged and the disclosure receipt still reads **No request made**.
 
-## F. Keyboard
-- [ ] Tab through all controls; focus ring visible. Arrow keys switch drives; Space presses the button.
+## 2. Verify the disclosure receipt
+
+- [ ] Select **Orbit Systems** and click **Check slot availability** once. The Network panel shows one `POST /api/slots` request, even though the current profile is ineligible for Orbit.
+- [ ] Open **Payload** and compare it with the receipt. Both show `{"drive":"orbit"}`. The receipt reports **17 bytes** and **0 of 4 academic fields**.
+- [ ] Open **Response**. The server returns **12 sample seats** for Orbit. Select **Quanta Analytics** and repeat the lookup. It returns **0 seats** and no available session.
+
+## 3. Test local-only mode
+
+- [ ] While online, enable **Local-only mode**. The slot button becomes disabled and the explanation begins with **[Your setting]**.
+- [ ] Change a profile field. Eligibility updates and the slot API counter stays unchanged. Turn local-only mode off and confirm the button becomes available again.
+
+## 4. Reload offline
+
+- [ ] Wait for **Ready for offline reload**. In **Network**, switch from **No throttling** to **Offline** and reload normally.
+- [ ] Change the CGPA. Eligibility still updates. The slot button is disabled and the explanation begins with **[Network]**.
+- [ ] Restore **No throttling** and run a slot lookup to confirm recovery.
+
+## 5. Check storage and keyboard access
+
+- [ ] In **Application → Cache Storage**, inspect `datashadow-shell-v2`. It contains public app files and drive rules. Check **Local Storage**, **Session Storage**, **IndexedDB**, and **Cookies** for saved academic profile values.
+- [ ] Set a distinctive CGPA such as **7.83**, then reload online. The field returns to its default value.
+- [ ] Use **Tab** to move between controls, the **arrow keys** to select a drive, and **Space** to activate the focused lookup button. Keyboard focus stays visible throughout.
