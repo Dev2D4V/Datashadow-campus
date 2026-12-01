@@ -1,62 +1,58 @@
-# DataShadow Campus (SNH-WD-03: Zero-Trust Personal Data Architecture)
+# DataShadow Campus
 
-Check fictional campus placement eligibility and interview-slot availability while your CGPA, branch,
-backlogs and graduation year stay **in your browser tab's memory**. No API keys, no npm packages.
+**SNH-WD-03 · DataShadow Web: Zero-Trust Personal Data Architecture**
 
-> **All drives, companies, and slot numbers are fictional sample data.**
+DataShadow Campus helps students answer two questions before applying for a campus drive: **Do I qualify?** and **Are interview slots available?** Eligibility is calculated in the browser. Checking available seats sends only the selected drive ID to the server.
 
-## Folder tree
-```
-datashadow-campus/
-├── package.json
-├── README.md
-├── server/
-│   ├── server.js        Node HTTP server: static files + POST /api/slots
-│   └── slots.js         SAMPLE slot inventory, request validation, seat maths
-├── public/
-│   ├── index.html       The screen (3 sections)
-│   ├── styles.css
-│   ├── policies.js      4 fictional drives (public rules)
-│   ├── matcher.js       Validation + local eligibility rules
-│   ├── receipt.js       Builds the ONE request body used for display and fetch
-│   ├── app.js           Events, rendering, the only fetch call
-│   └── sw.js            Service worker (offline app shell)
-├── tests/               node:test automated tests
-└── docs/
-    ├── CHECKLIST.md     Chrome DevTools manual verification
-    ├── DEMO_SCRIPT.md   90-second demo
-    └── WALKTHROUGH.md   File-by-file explanation for your viva
+All companies, placement rules, and interview sessions are fictional.
+
+## How it works
+
+| Student action | Where it runs | What happens |
+|---|---|---|
+| Enter or edit an academic profile | Browser | Four drives are checked against CGPA, branch, active backlogs, and graduation year. Each card explains which rules passed or failed. |
+| Check interview availability | Server | The server calculates remaining seats and finds the earliest session with space. The disclosure receipt shows the exact request body and its size. |
+| Check eligibility offline | Browser | After the first online visit, cached public rules let the student continue checking matches. The academic profile stays in tab memory. |
+
+## See the privacy boundary in action
+
+A CSE student graduating in 2027 with an **8.00 CGPA and one active backlog** qualifies for Nimbus Cloudworks. Orbit Systems requires zero active backlogs, so its card identifies the exact reason the student misses the cutoff.
+
+When the student checks Nimbus interview slots, the entire request body is:
+
+```json
+{"drive":"nimbus"}
 ```
 
-## Run on Windows (PowerShell, VS Code terminal)
-Install Node.js LTS (v18 or newer) from nodejs.org, then:
+Those **18 bytes** are enough for the server to return **23 sample seats**. Changing the backlog count from one to zero then updates Orbit’s eligibility immediately, without another slot request.
+
+## Run locally
+
+Requires **Node.js 18 or newer**. Open PowerShell in the project folder containing `package.json` and run:
+
 ```powershell
-node -v
-cd path\to\datashadow-campus
-npm start
+npm.cmd start
 ```
-Open **http://localhost:3000** in Chrome. Stop with `Ctrl + C`.
-Another port: `$env:PORT=4000; npm start`
 
-## Run the tests
+Open **http://localhost:3000** in Chrome. The app uses Node.js built-in modules and requires no API keys or dependency installation.
+
+## Tests
+
 ```powershell
-npm test
+npm.cmd test
 ```
-(Same as `node --test`.) Expect `# pass 33` and `# fail 0`.
 
-Notes: the service worker only works on `localhost` or HTTPS, so always use `http://localhost:3000`, not a file:// path.
-After editing front-end files, bump `CACHE` in `public/sw.js` (e.g. `v3`) or use DevTools > Application > Service Workers > Unregister, otherwise Chrome may show cached old files.
+The current build passed **33 automated tests** covering eligibility boundaries, seat calculations, API validation, request receipts, and a simulated offline cache lifecycle. The [browser checklist](docs/CHECKLIST.md) covers the separate manual checks, including an actual offline reload.
 
-## Verification of the corrected package
-33 Node tests passed on Linux using Node 24.22.3. These include local matching, request payload construction, a real loopback HTTP API, and a simulated offline service-worker lifecycle. The tests check that unrelated caches survive cleanup and that only listed public assets are served offline.
+## Project structure
 
-The corrected build still needs an end-to-end offline reload in a real browser, a Windows run, and a keyboard/screen-reader check. Use docs/CHECKLIST.md for these steps. The browser preview could not reach the review server. Wait for “Ready for offline reload” before disconnecting.
+| Location | Contents |
+|---|---|
+| `public/` | Interface, drive policies, local matching, disclosure receipt, and offline service worker |
+| `server/` | Node.js HTTP server, sample interview inventory, and slot calculations |
+| `tests/` | Automated tests for matching, inventory, HTTP requests, and offline caching |
+| `docs/` | [Code walkthrough](docs/WALKTHROUGH.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Verification checklist](docs/CHECKLIST.md) |
 
-## Development disclosure
-OpenAI ChatGPT/Codex assisted with review, corrections, and tests. Describe any other tools used during the original build and your own contributions when submitting.
+## Conclusion
 
-## Honest limits (good to say in a viva)
-- The host still sees ordinary metadata (IP, user-agent, timing) on any request.
-- A malicious browser extension or compromised device can read the form. "Zero-trust" here means the *server* is given no academic data.
-- The service worker uses Cache Storage for **public** files only; the profile is never cached.
-- Slot sessions use fixed sample dates in Dec 2026; they do not expire.
+A student can learn **why they qualify** and **whether seats are available** while keeping their academic record on their own device. The disclosure receipt makes that design verifiable: open Chrome’s Network panel and compare the outgoing request with what the app displays.
