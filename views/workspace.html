@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DataShadow Campus</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <nav class="bar"><a class="brand" href="/"><i aria-hidden="true">D</i> DataShadow <small>Campus</small></a><div><a href="/guide.html">Privacy guide</a><!--ACCOUNT--></div></nav>
+  <header class="workspace-head"><div><p class="kicker"><!--MODE--></p><h1>Placement desk<span>.</span></h1><p>Explore sample drives, compare your eligibility and check interview sessions.</p></div>
+    <aside><strong id="net-status" role="status"></strong><small id="offline-ready" role="status">Preparing offline access…</small></aside></header>
+  <main id="main" class="desk">
+    <div class="metrics"><div><small>Published drives</small><strong id="total-drives">—</strong></div><div><small>Eligible in results</small><strong id="eligible-count">—</strong></div><div><small>Slot lookups this visit</small><strong id="count">0</strong></div></div>
+    <section class="card career" aria-labelledby="career-title">
+      <h2 id="career-title">Find a role</h2>
+      <p>Filter the sample openings by the work you want to do. Your choices stay in this tab.</p>
+      <div class="career-controls">
+        <div class="field"><label for="role">Preferred role</label><select id="role"><option value="">Any role</option></select></div>
+        <div class="field"><label for="specialty">Specialty</label><select id="specialty"><option value="">Any specialty</option></select></div>
+        <div class="field"><label for="skill">Technology or skill</label><select id="skill"><option value="">Any skill</option></select></div>
+        <button id="clear-career" class="secondary" type="button">Clear filters</button>
+      </div><p id="career-summary" role="status"></p>
+    </section>
+    <nav class="views" aria-label="Workspace sections"><button data-view="matches" aria-pressed="true">Drive matches</button><button data-view="directory" aria-pressed="false">Drive directory</button><button data-view="receipt" aria-pressed="false">Disclosure receipt</button></nav>
+    <div id="matches" class="match-layout">
+    <section aria-labelledby="h-profile" class="card">
+      <h2 id="h-profile">Academic Profile</h2>
+      <p class="note"><strong>LOCAL ONLY:</strong> held in this tab's memory. Not in the URL, not sent to any server, not saved in browser storage.</p>
+
+      <div class="field">
+        <label for="cgpa">CGPA (0.00 to 10.00)</label>
+        <input id="cgpa" type="text" inputmode="decimal" autocomplete="off" value="8.00" aria-describedby="cgpa-err">
+        <span id="cgpa-err" class="err"></span>
+      </div>
+      <div class="field">
+        <label for="branch">Branch</label>
+        <select id="branch" autocomplete="off" aria-describedby="branch-err"></select>
+        <span id="branch-err" class="err"></span>
+      </div>
+      <div class="field">
+        <label for="backlogs">Active backlogs (whole number, 0 or more)</label>
+        <input id="backlogs" type="text" inputmode="numeric" autocomplete="off" value="0" aria-describedby="backlogs-err">
+        <span id="backlogs-err" class="err"></span>
+      </div>
+      <div class="field">
+        <label for="year">Graduation year</label>
+        <input id="year" type="text" inputmode="numeric" autocomplete="off" value="2027" aria-describedby="year-err">
+        <span id="year-err" class="err"></span>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-matches" class="card">
+      <h2 id="h-matches">Drive Matches</h2>
+      <p id="profile-hint" role="status"></p>
+      <fieldset>
+        <legend>Choose a drive (use arrow keys to move between drives)</legend>
+        <div id="drive-list"></div>
+      </fieldset>
+      <p id="selected-summary" class="selected-summary" aria-live="polite"></p>
+
+      <div class="lookup">
+        <h3>Slot availability (optional, contacts the server)</h3>
+        <label class="inline"><input type="checkbox" id="local-only"> Local-only mode: never contact the slots API</label>
+        <button id="lookup-btn" type="button" aria-describedby="lookup-reason">Check slot availability</button>
+        <button type="button" id="compare-btn" class="secondary">Find earliest eligible session</button>
+        <p class="note">Fetch the public timetable once. Your browser compares sessions with your academic profile and career filters.</p>
+        <p id="private-result" role="status"></p>
+        <p id="latest-lookup" role="status"></p><button type="button" class="secondary" id="show-receipt">View disclosure receipt</button><p id="lookup-reason" role="status"></p>
+        <p class="note">Works for any drive, whether or not you qualify, so the request does not reveal your result.</p>
+      </div>
+    </section>
+
+    </div>
+    <section id="directory" hidden class="card"><p class="kicker">Recruitment policies</p><h2>Drive directory</h2><p>Explore the matching openings, day-to-day work, skills and academic requirements.</p><div class="catalog" id="catalog"></div></section>
+    <section id="receipt" hidden aria-labelledby="h-receipt" class="card">
+      <h2 id="h-receipt">Disclosure Receipt</h2>
+      <div class="box">
+        <h3>What the browser sent</h3>
+        <div id="receipt-sent" aria-live="polite"><p>No request made</p></div>
+      </div>
+      <div class="box">
+        <h3>What the server returned</h3>
+        <div id="receipt-received" aria-live="polite"><p>No server response yet</p></div>
+      </div>
+      <p class="note">Not covered by this receipt: ordinary connection metadata (your IP address, browser type, request time) can still reach the host, as with any website.</p>
+    </section>
+  </main>
+
+  <script src="/policies.js"></script>
+  <script src="/matcher.js"></script>
+  <script src="/receipt.js"></script>
+  <script src="/desk.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

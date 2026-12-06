@@ -1,0 +1,55 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {mkdtempSync,rmSync} = require('node:fs');
+const {tmpdir} = require('node:os');
+const path = require('node:path');
+const {createServer} = require('../server/server');
+const {openDatabase} = require('../server/db');
+
+test('account, coordinator and anonymous lookup work across a database restart',async t=>{
+  const dir = mkdtempSync(path.join(tmpdir(),'campus-'));
+  const database = path.join(dir,'test.sqlite');
+  let server,base;
+  async function start() {
+    server=createServer({database});
+    await new Promise(r=>server.listen(0,'127.0.0.1',r));
+    base='http://127.0.0.1:'+server.address().port;
+  }
+  const stop=()=>new Promise(r=>server.close(r));
+  await start();
+  t.after(async()=>{await stop();rmSync(dir,{recursive:true,force:true});});
+  const post=(url,data,cookie='')=>fetch(base+url,{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(data)});
+  const get=(url,cookie='')=>fetch(base+url,{headers:{cookie},redirect:'manual'});
+  assert.equal((await get('/workspace')).status,303);
+  assert.equal((await get('/api/inventory')).status,403);
+  assert.match(await (await get('/practice')).text(),/Guest workspace/);
+  const credentials={email:'student@example.test',password:'campus-fixture-123'};
+  const registration=await post('/api/register',credentials);
+  assert.equal(registration.status,200);
+  assert.match(registration.headers.get('set-cookie'),/HttpOnly/);
+  const cookie=registration.headers.get('set-cookie').split(';')[0];
+  assert.match(await (await get('/workspace',cookie)).text(),/Student workspace/);
+  assert.equal((await post('/api/register',credentials)).status,409);
+  assert.equal((await post('/api/login',{...credentials,password:'wrong-password'})).status,401);
+  assert.equal((await get('/api/inventory',cookie)).status,403);
+  const connection=openDatabase(database);
+  assert.notEqual(connection.prepare('SELECT password FROM accounts').get().password,credentials.password);
+  connection.prepare("UPDATE accounts SET role='coordinator' WHERE email=?").run(credentials.email);
+  connection.close();
+  assert.match(await (await get('/workspace',cookie)).text(),/href="\/coordinator"/);
+  const inventory=await (await get('/api/inventory',cookie)).json();
+  const row=inventory.find(s=>s.id==='NIM-1');
+  const change={id:row.id,capacity:30,booked:13,version:row.version};
+  assert.equal((await post('/api/inventory',change)).status,403);
+  assert.equal((await post('/api/inventory',{...change,booked:31},cookie)).status,400);
+  assert.equal((await post('/api/inventory',change,cookie)).status,200);
+  assert.equal((await post('/api/inventory',change,cookie)).status,409);
+  const timetable=await (await get('/api/availability')).json();
+  assert.equal(timetable.earliest.find(row=>row.drive==='nimbus').remaining,17);
+  await stop();await start();
+  assert.equal((await (await post('/api/slots',{drive:'nimbus'})).json()).totalRemaining,22);
+  assert.equal((await get('/coordinator',cookie)).status,200);
+  await post('/api/logout',{},cookie);
+  assert.equal((await get('/workspace',cookie)).status,303);
+  assert.equal((await post('/api/login',credentials)).status,200);
+});

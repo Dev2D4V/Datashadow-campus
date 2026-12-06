@@ -27,8 +27,8 @@ function validateSlotRequest(body) {
   return { ok: true, drive: body.drive };
 }
 
-function computeSlots(driveId) {
-  const sessions = SESSIONS[driveId].map(s => ({ ...s, remaining: Math.max(0, s.capacity - s.booked) }));
+function computeSlots(driveId, inventory = SESSIONS[driveId]) {
+  const sessions = inventory.map(s => ({ ...s, remaining: Math.max(0, s.capacity - s.booked) }));
   const totalRemaining = sessions.reduce((sum, s) => sum + s.remaining, 0);
   const open = sessions.filter(s => s.remaining > 0).sort((a, b) => new Date(a.start) - new Date(b.start));
   const e = open[0];

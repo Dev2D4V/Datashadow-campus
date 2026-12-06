@@ -54,5 +54,13 @@
     return { driveId: drive.id, eligible: failed.length === 0, rules, failed };
   }
 
-  return { validateProfile, evaluateDrive, MIN_YEAR, MAX_YEAR };
+  function matchingOpenings(drive, role, specialty, skill) {
+    return drive.openings.filter(opening =>
+      (!role || opening.role === role) &&
+      (!specialty || opening.specialty === specialty) &&
+      (!skill || opening.skills.includes(skill))
+    );
+  }
+
+  return { validateProfile, evaluateDrive, matchingOpenings, MIN_YEAR, MAX_YEAR };
 });

@@ -58,3 +58,13 @@ test('JSON-like media type is rejected', async () => {
 test('JSON with charset is supported', async () => {
   assert.equal((await post({ drive: 'orbit' }, { 'Content-Type': 'Application/JSON; charset=utf-8' })).status, 200);
 });
+
+test('public timetable gives one earliest open session per available drive in chronological order',async()=>{
+  const res=await fetch(base+'/api/availability');
+  assert.equal(res.status,200);
+  const {earliest}=await res.json();
+  assert.deepEqual(earliest.map(row=>row.id),['ORB-2','NIM-1','VER-1']);
+  assert.equal(earliest[0].remaining,6);
+  assert.equal((await fetch(base+'/api/availability?role=Backend')).status,400);
+  assert.equal((await fetch(base+'/api/availability',{method:'POST'})).status,405);
+});

@@ -12,17 +12,17 @@ test('offline shell uses only declared public assets and preserves unrelated cac
   const store = {
     async addAll(paths) {
       for (const url of paths) {
-        const file = url === '/' ? 'index.html' : url.slice(1);
+        const file = url === '/practice' ? '../views/workspace.html' : url.slice(1);
         saved.set(origin + url, fs.readFileSync(path.join(__dirname, '../public', file), 'utf8'));
       }
     },
-    async match(req) { return saved.get(req.url); }
+    async match(req) { return saved.get(typeof req === 'string' ? origin + req : req.url); }
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8'), {
     self: { location: { origin }, addEventListener: (name, fn) => handlers[name] = fn,
       skipWaiting() {}, clients: { claim() {} } },
-    URL, Promise, fetch() { throw Error('offline'); }, caches: {
-      open: async () => store, keys: async () => ['other-app', 'datashadow-shell-v1', 'datashadow-shell-v2'],
+    URL, Promise, async fetch() { throw Error('offline'); }, caches: {
+      open: async () => store, keys: async () => ['other-app', 'datashadow-shell-v2', 'datashadow-shell-v5'],
       delete: async key => deleted.push(key)
     }
   });
@@ -31,14 +31,15 @@ test('offline shell uses only declared public assets and preserves unrelated cac
     handlers[phase]({waitUntil(promise) { work = promise; }});
     await work;
   }
-  assert.deepEqual(deleted, ['datashadow-shell-v1']);
+  assert.deepEqual(deleted, ['datashadow-shell-v2']);
   function dispatch(url, method = 'GET') {
     let result;
     handlers.fetch({request: {url: origin + url, method}, respondWith(p) { result = p; }});
     return result;
   }
-  assert.match(await dispatch('/'), /DataShadow Campus/);
+  assert.match(await dispatch('/practice'), /DataShadow Campus/);
   assert.match(await dispatch('/policies.js'), /Orbit/);
-  for (const url of ['/api/slots','/another-app','/?drive=orbit']) assert.equal(dispatch(url), undefined);
+  assert.match(await dispatch('/workspace'), /DataShadow Campus/);
+  for (const url of ['/','/coordinator','/api/inventory','/api/login','/api/slots','/another-app','/?drive=orbit']) assert.equal(dispatch(url), undefined);
   assert.equal(dispatch('/api/slots','POST'), undefined);
 });
